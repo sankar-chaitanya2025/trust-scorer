@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080" />
+<title>Receipts Roast — @{{ handle }} — {{ card_label }}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:           #0a0a0a;
+    --surface:      #111111;
+    --surface2:     #1a1a1a;
+    --border:       #222222;
+    --border-bright:#333333;
+    --text:         #f0f0f0;
+    --text-muted:   #888;
+    --text-dim:     #444;
+    --mono:         'IBM Plex Mono', 'Courier New', monospace;
+    --sans:         'IBM Plex Sans', sans-serif;
+
+    /* Card-type accent colors */
+    --accent-cover:       #f0c040;   /* gold */
+    --accent-commit:      #6366f1;   /* indigo */
+    --accent-hypocrisy:   #ef4444;   /* red */
+    --accent-prediction:  #f97316;   /* orange */
+    --accent-buzzword:    #a78bfa;   /* purple */
+    --accent-overall:     #22c55e;   /* green */
+    --accent-generic:     #6b7280;   /* gray */
+  }
+
+  html, body {
+    width: 1080px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+  }
+
+  /* Subtle scan-line texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent, transparent 2px,
+      rgba(255,255,255,0.013) 2px, rgba(255,255,255,0.013) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Noise grid */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ──────────────────────────────────────────
+     Shared card shell
+  ────────────────────────────────────────── */
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 1080px;
+    height: 1080px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-bright);
+  }
+
+  /* Top accent stripe */
+  .accent-stripe {
+    height: 6px;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Top bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 40px 0;
+    flex-shrink: 0;
+  }
+
+  .top-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-tag {
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+
+  .sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border-bright);
+  }
+
+  .handle-tag {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  .card-type-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  /* ──────────────────────────────────────────
+     COVER card layout
+  ────────────────────────────────────────── */
+  .cover-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 64px;
+    gap: 32px;
+  }
+
+  .cover-eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    text-align: center;
+  }
+
+  .cover-handle {
+    font-family: var(--sans);
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    color: var(--text);
+    text-align: center;
+    line-height: 1;
+  }
+
+  .cover-handle .at {
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .cover-stat {
+    font-family: var(--mono);
+    font-size: 22px;
+    color: var(--accent);
+    text-align: center;
+    line-height: 1.4;
+    font-weight: 500;
+    border-top: 1px solid var(--border-bright);
+    border-bottom: 1px solid var(--border-bright);
+    padding: 24px 0;
+    width: 100%;
+  }
+
+  .cover-vibe {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cover-vibe-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  .cover-vibe-value {
+    font-size: 20px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-style: italic;
+  }
+
+  /* ──────────────────────────────────────────
+     ROAST LINE card layout
+  ────────────────────────────────────────── */
+  .line-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 64px;
+    gap: 28px;
+  }
+
+  .pattern-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 1.5px solid var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: var(--mono);
+    width: fit-content;
+  }
+
+  .roast-line {
+    font-family: var(--sans);
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.22;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .evidence-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .evidence-pill .pill-label {
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+
+  .evidence-pill .pill-url {
+    color: #6b97e8;
+    word-break: break-all;
+    font-size: 10px;
+  }
+
+  /* ──────────────────────────────────────────
+     OVERALL (closing) card layout
+  ────────────────────────────────────────── */
+  .overall-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 64px;
+    gap: 32px;
+    text-align: center;
+  }
+
+  .overall-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  .overall-line {
+    font-family: var(--sans);
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .overall-divider {
+    width: 80px;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  .overall-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-style: italic;
+  }
+
+  /* ──────────────────────────────────────────
+     Footer (shared)
+  ────────────────────────────────────────── */
+  .card-footer {
+    padding: 0 40px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    flex-shrink: 0;
+  }
+
+  .footer-disclaimer {
+    font-size: 9.5px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+  }
+
+  .footer-right {
+    font-size: 9.5px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    text-align: right;
+  }
+
+  /* ──────────────────────────────────────────
+     Card-type accent color injection
+  ────────────────────────────────────────── */
+  .ct-cover       { --accent: var(--accent-cover); }
+  .ct-commit      { --accent: var(--accent-commit); }
+  .ct-hypocrisy   { --accent: var(--accent-hypocrisy); }
+  .ct-prediction  { --accent: var(--accent-prediction); }
+  .ct-buzzword    { --accent: var(--accent-buzzword); }
+  .ct-overall     { --accent: var(--accent-overall); }
+  .ct-generic     { --accent: var(--accent-generic); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+{% if card_type == "cover" %}
+<!-- ═══════════════════════════════════════ COVER CARD ═══════════════════════════════════════ -->
+<div class="card ct-cover">
+  <div class="accent-stripe"></div>
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <span class="brand-tag">▸ Receipts Roast</span>
+      <div class="sep"></div>
+      <span class="handle-tag">@{{ handle }}</span>
+    </div>
+    <span class="card-type-label">{{ card_index }} / {{ total_cards }}</span>
+  </div>
+
+  <div class="cover-body">
+    <div class="cover-eyebrow">your public record, fact-checked and weaponized</div>
+    <div class="cover-handle"><span class="at">@</span>{{ handle }}</div>
+    <div class="cover-stat">{{ cover_stat }}</div>
+    <div class="cover-vibe">
+      <span class="cover-vibe-label">Vibe rating</span>
+      <span class="cover-vibe-value">{{ vibe_rating }}</span>
+    </div>
+  </div>
+
+  <div class="card-footer">
+    <span class="footer-disclaimer">For entertainment only. Public data only. Run it on yourself: github.com/sankar-chaitanya2025/trust-scorer</span>
+    <span class="footer-right">{{ generated_at }} UTC</span>
+  </div>
+</div>
+
+{% elif card_type == "overall" %}
+<!-- ═══════════════════════════════════════ OVERALL CARD ═══════════════════════════════════════ -->
+<div class="card ct-overall">
+  <div class="accent-stripe"></div>
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <span class="brand-tag">▸ Receipts Roast</span>
+      <div class="sep"></div>
+      <span class="handle-tag">@{{ handle }}</span>
+    </div>
+    <span class="card-type-label">{{ card_index }} / {{ total_cards }}</span>
+  </div>
+
+  <div class="overall-body">
+    <div class="overall-eyebrow">// verdict</div>
+    <div class="overall-line">{{ line }}</div>
+    <div class="overall-divider"></div>
+    <div class="overall-sub">{{ vibe_rating }}</div>
+  </div>
+
+  <div class="card-footer">
+    <span class="footer-disclaimer">For entertainment only. Public data only. Run it on yourself: github.com/sankar-chaitanya2025/trust-scorer</span>
+    <span class="footer-right">{{ generated_at }} UTC</span>
+  </div>
+</div>
+
+{% else %}
+<!-- ═══════════════════════════════════════ ROAST LINE CARD ═══════════════════════════════════════ -->
+<div class="card ct-{{ ct_class }}">
+  <div class="accent-stripe"></div>
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <span class="brand-tag">▸ Receipts Roast</span>
+      <div class="sep"></div>
+      <span class="handle-tag">@{{ handle }}</span>
+    </div>
+    <span class="card-type-label">{{ card_index }} / {{ total_cards }}</span>
+  </div>
+
+  <div class="line-body">
+    <div class="pattern-type-badge">{{ pattern_type_label }}</div>
+    <div class="roast-line">{{ line }}</div>
+    {% if evidence_url %}
+    <div class="evidence-pill">
+      <span class="pill-label">SRC:</span>
+      <span class="pill-url">{{ evidence_url }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card-footer">
+    <span class="footer-disclaimer">For entertainment only. Public data only. Run it on yourself: github.com/sankar-chaitanya2025/trust-scorer</span>
+    <span class="footer-right">{{ generated_at }} UTC</span>
+  </div>
+</div>
+{% endif %}
+
+</body>
+</html>
