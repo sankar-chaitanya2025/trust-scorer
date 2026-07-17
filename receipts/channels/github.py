@@ -14,10 +14,19 @@ HEADERS = {
 
 
 def _get(path: str, params: dict | None = None) -> Any:
-    resp = httpx.get(f"{GH_API}{path}", headers=HEADERS, params=params, timeout=15)
+    try:
+        resp = httpx.get(f"{GH_API}{path}", headers=HEADERS, params=params, timeout=15)
+    except Exception as exc:
+        print(f"[github] Request failed for {path}: {exc}")
+        return None
     if resp.status_code == 404:
         return None
-    resp.raise_for_status()
+    if resp.status_code in (403, 429):
+        print(f"[github] Rate limited ({resp.status_code}) on {path} — skipping")
+        return None
+    if resp.status_code >= 400:
+        print(f"[github] HTTP {resp.status_code} on {path} — skipping")
+        return None
     return resp.json()
 
 

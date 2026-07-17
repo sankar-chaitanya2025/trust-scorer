@@ -60,19 +60,27 @@ def search_reddit(query: str, around_date: str = "", window_days: int = 7) -> li
     Search Reddit for public mentions of query.
     Returns list of {title, url, date, score, subreddit}.
     """
-    params: dict[str, Any] = {
-        "q": query,
-        "sort": "relevance",
-        "limit": 15,
-        "type": "link",
-    }
+    # Use pushshift-style search via old.reddit.com (more permissive)
+    reddit_endpoints = [
+        ("https://old.reddit.com/search.json", {"q": query, "sort": "relevance", "limit": 15, "type": "link"}),
+        ("https://www.reddit.com/search.json", {"q": query, "sort": "relevance", "limit": 15, "type": "link"}),
+    ]
 
-    try:
-        resp = httpx.get(REDDIT_SEARCH, params=params, headers=HEADERS, timeout=10)
-        resp.raise_for_status()
-        data = resp.json()
-    except Exception as exc:
-        print(f"[reddit] Search failed: {exc}")
+    data = None
+    for endpoint, params in reddit_endpoints:
+        try:
+            resp = httpx.get(endpoint, params=params, headers=HEADERS, timeout=10, follow_redirects=True)
+            if resp.status_code == 200:
+                data = resp.json()
+                break
+            elif resp.status_code in (403, 429):
+                # Reddit blocks automated clients — not an error, just skip
+                continue
+        except Exception as exc:
+            print(f"[reddit] Search failed ({endpoint}): {exc}")
+            continue
+
+    if data is None:
         return []
 
     results: list[dict[str, Any]] = []
