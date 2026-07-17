@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1200" />
+<title>Receipts — {{ handle }}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --border-bright: #3a3a3a;
+    --text: #e8e8e8;
+    --text-muted: #888;
+    --text-dim: #555;
+    --accent: #f5f0e0;
+    --stamp-supported: #22c55e;
+    --stamp-contradicted: #ef4444;
+    --stamp-unverifiable: #6b7280;
+    --exhibit-yellow: #f0c040;
+    --mono: 'IBM Plex Mono', 'Courier New', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    width: 1200px;
+    min-height: 1500px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ──────────────────────────────────────────
+     Background texture + scan lines
+  ────────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(255,255,255,0.012) 2px,
+        rgba(255,255,255,0.012) 4px
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grid paper watermark */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 1200px;
+    padding: 56px 64px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 1500px;
+  }
+
+  /* ──────────────────────────────────────────
+     Header
+  ────────────────────────────────────────── */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--border-bright);
+    padding-bottom: 32px;
+    margin-bottom: 32px;
+  }
+
+  .header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .exhibit-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--exhibit-yellow);
+    color: #000;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    width: fit-content;
+    margin-bottom: 12px;
+  }
+
+  .exhibit-tag .dot {
+    width: 8px;
+    height: 8px;
+    background: #000;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .handle-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--border-bright);
+    object-fit: cover;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-weight: 700;
+    overflow: hidden;
+  }
+
+  .handle {
+    font-family: var(--sans);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .handle-at {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 6px;
+  }
+
+  .meta-item {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .meta-item strong {
+    color: var(--text-dim);
+  }
+
+  /* ──────────────────────────────────────────
+     Score block
+  ────────────────────────────────────────── */
+  .score-block {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .score-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  .score-number {
+    font-family: var(--mono);
+    font-size: 88px;
+    font-weight: 700;
+    line-height: 1;
+    color: {{ score_color }};
+    letter-spacing: -2px;
+  }
+
+  .score-max {
+    font-size: 22px;
+    color: var(--text-dim);
+    font-weight: 300;
+  }
+
+  .score-verdict {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: {{ score_color }};
+    padding: 4px 12px;
+    border: 1.5px solid {{ score_color }};
+  }
+
+  .score-formula {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    max-width: 340px;
+    text-align: right;
+    line-height: 1.5;
+    font-family: var(--mono);
+  }
+
+  /* ──────────────────────────────────────────
+     Stats bar
+  ────────────────────────────────────────── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px;
+    margin-bottom: 36px;
+    border: 1px solid var(--border);
+  }
+
+  .stat-cell {
+    padding: 18px 24px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat-cell:last-child { border-right: none; }
+
+  .stat-number {
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1;
+    font-family: var(--mono);
+  }
+
+  .stat-number.supported { color: var(--stamp-supported); }
+  .stat-number.contradicted { color: var(--stamp-contradicted); }
+  .stat-number.unverifiable { color: var(--stamp-unverifiable); }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* ──────────────────────────────────────────
+     Section header
+  ────────────────────────────────────────── */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::before {
+    content: '//';
+    color: var(--exhibit-yellow);
+    font-weight: 700;
+  }
+
+  /* ──────────────────────────────────────────
+     Claim cards
+  ────────────────────────────────────────── */
+  .claims-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+  }
+
+  .claim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    padding: 20px 24px;
+    position: relative;
+  }
+
+  .claim-card.supported { border-left-color: var(--stamp-supported); }
+  .claim-card.contradicted { border-left-color: var(--stamp-contradicted); }
+  .claim-card.unverifiable { border-left-color: var(--stamp-unverifiable); }
+
+  .claim-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .claim-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+    font-family: var(--mono);
+    flex: 1;
+  }
+
+  .claim-text .quote-mark {
+    color: var(--text-dim);
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .claim-date {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+    border: 1.5px solid;
+    white-space: nowrap;
+  }
+
+  .verdict-badge.supported {
+    color: var(--stamp-supported);
+    border-color: var(--stamp-supported);
+    background: rgba(34,197,94,0.07);
+  }
+  .verdict-badge.contradicted {
+    color: var(--stamp-contradicted);
+    border-color: var(--stamp-contradicted);
+    background: rgba(239,68,68,0.07);
+  }
+  .verdict-badge.unverifiable {
+    color: var(--stamp-unverifiable);
+    border-color: var(--stamp-unverifiable);
+    background: rgba(107,114,128,0.07);
+  }
+
+  .verdict-badge .badge-icon {
+    font-size: 12px;
+  }
+
+  .claim-reasoning {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.55;
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+
+  .evidence-citation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .evidence-citation .cite-label {
+    color: var(--exhibit-yellow);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+
+  .evidence-citation .cite-url {
+    color: #6b97e8;
+    word-break: break-all;
+    font-size: 9.5px;
+  }
+
+  .claim-id-tag {
+    position: absolute;
+    top: -1px;
+    right: 16px;
+    background: var(--border-bright);
+    color: var(--text-dim);
+    font-size: 9px;
+    padding: 2px 8px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+
+  /* ──────────────────────────────────────────
+     More claims note
+  ────────────────────────────────────────── */
+  .more-note {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 12px;
+    border: 1px dashed var(--border);
+    letter-spacing: 0.1em;
+    font-family: var(--mono);
+  }
+
+  /* ──────────────────────────────────────────
+     Footer
+  ────────────────────────────────────────── */
+  .footer {
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .footer-brand {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--exhibit-yellow);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+
+  .footer-cta {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    font-family: var(--mono);
+  }
+
+  .footer-right {
+    text-align: right;
+  }
+
+  .footer-disclaimer {
+    font-size: 9.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    max-width: 440px;
+    font-family: var(--mono);
+  }
+
+  .footer-timestamp {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-top: 8px;
+    font-family: var(--mono);
+  }
+
+  /* ──────────────────────────────────────────
+     Corner watermark
+  ────────────────────────────────────────── */
+  .corner-stamp {
+    position: absolute;
+    top: 48px;
+    right: 48px;
+    font-size: 120px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.015);
+    font-family: var(--mono);
+    pointer-events: none;
+    line-height: 1;
+    user-select: none;
+    letter-spacing: -8px;
+  }
+
+  /* ──────────────────────────────────────────
+     Redacted line effect (decorative)
+  ────────────────────────────────────────── */
+  .redacted-bar {
+    height: 3px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--exhibit-yellow) 0px,
+      var(--exhibit-yellow) 24px,
+      transparent 24px,
+      transparent 32px
+    );
+    margin-bottom: 32px;
+    opacity: 0.4;
+  }
+
+  /* ──────────────────────────────────────────
+     Empty state
+  ────────────────────────────────────────── */
+  .no-claims {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    padding: 48px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="corner-stamp">§</div>
+
+<div class="card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="exhibit-tag">
+        <span class="dot"></span>
+        EXHIBIT A — PUBLIC CLAIMS RECORD
+      </div>
+      <div class="handle-row">
+        <div class="avatar">{{ handle_initial }}</div>
+        <div>
+          <div class="handle"><span class="handle-at">@</span>{{ handle }}</div>
+          <div class="meta-row">
+            <span class="meta-item">Claims analyzed: <strong>{{ total_claims }}</strong></span>
+            <span class="meta-item">Window: <strong>{{ tweet_count }} tweets</strong></span>
+            {% if github_user %}
+            <span class="meta-item">GitHub: <strong>{{ github_user }}</strong></span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="score-block">
+      <div class="score-label">Credibility Score</div>
+      <div class="score-number">{{ score }}<span class="score-max">/100</span></div>
+      <div class="score-verdict">{{ score_label }}</div>
+      <div class="score-formula">{{ formula }}</div>
+    </div>
+  </div>
+
+  <!-- Redacted bar -->
+  <div class="redacted-bar"></div>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-cell">
+      <div class="stat-number supported">{{ supported }}</div>
+      <div class="stat-label">✓ Supported</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-number contradicted">{{ contradicted }}</div>
+      <div class="stat-label">✗ Contradicted</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-number unverifiable">{{ unverifiable }}</div>
+      <div class="stat-label">? Unverifiable</div>
+    </div>
+  </div>
+
+  <!-- Claims section -->
+  <div class="section-label">Key Claims — Evidence Review</div>
+
+  <div class="claims-list">
+    {% for item in display_items %}
+    <div class="claim-card {{ item.verdict }}">
+      <div class="claim-id-tag">{{ item.claim_id }}</div>
+
+      <div class="claim-header">
+        <div class="claim-text">
+          <span class="quote-mark">"</span>{{ item.claim }}<span class="quote-mark">"</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;">
+          <div class="claim-date">{{ item.date }}</div>
+          <div class="verdict-badge {{ item.verdict }}">
+            <span class="badge-icon">{% if item.verdict == 'supported' %}✓{% elif item.verdict == 'contradicted' %}✗{% else %}?{% endif %}</span>
+            {{ item.verdict | upper }}
+          </div>
+        </div>
+      </div>
+
+      {% if item.reasoning %}
+      <div class="claim-reasoning">{{ item.reasoning }}</div>
+      {% endif %}
+
+      <div class="evidence-citation">
+        <span class="cite-label">SRC:</span>
+        {% if item.evidence_url %}
+        <span class="cite-url">{{ item.evidence_url }}</span>
+        {% elif item.source_url %}
+        <span class="cite-url">{{ item.source_url }}</span>
+        {% else %}
+        <span class="cite-url">— no public evidence found —</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    {% if remaining_claims > 0 %}
+    <div class="more-note">
+      + {{ remaining_claims }} more claims analyzed — run `receipts run @{{ handle }}` for full report
+    </div>
+    {% endif %}
+
+    {% if not display_items %}
+    <div class="no-claims">
+      <div>⚠  No checkable claims found in the last {{ tweet_count }} tweets.</div>
+      <div style="font-size:10px;">Try increasing the tweet window with --tweets 500</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-left">
+      <div class="footer-brand">▸ Receipts</div>
+      <div class="footer-cta">Run it yourself → github.com/sankar-chaitanya2025/trust-scorer</div>
+    </div>
+    <div class="footer-right">
+      <div class="footer-disclaimer">
+        Based solely on public claims &amp; public evidence. Score reflects verifiability,
+        not character. Every verdict cites a public, independently checkable source.
+      </div>
+      <div class="footer-timestamp">Generated {{ generated_at }} UTC</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
